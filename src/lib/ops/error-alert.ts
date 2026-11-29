@@ -63,7 +63,11 @@ export function buildErrorAlert(
 export async function sendErrorAlert(error: unknown, request: ErrorRequest, context: ErrorContext): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return;
+  if (!token || !chatId) {
+    // Без значень: лише факт, чого бракує. Так у Vercel → Logs видно, чому повідомлення не пішло.
+    console.warn("error-alert: TELEGRAM_BOT_TOKEN чи TELEGRAM_CHAT_ID не задано в цьому середовищі, повідомлення пропущено");
+    return;
+  }
 
   const rawDigest = (error as { digest?: unknown } | null)?.digest;
   const key = `${context.routePath}|${typeof rawDigest === "string" ? rawDigest : error instanceof Error ? error.name : typeof error}`;
@@ -72,13 +76,15 @@ export async function sendErrorAlert(error: unknown, request: ErrorRequest, cont
   lastSent.set(key, now);
 
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ chat_id: chatId, text: buildErrorAlert(error, request, context) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (!response.ok) console.warn(`error-alert: Telegram не прийняв повідомлення, HTTP ${response.status}`);
   } catch {
-    // Навмисно нічого не пишемо: помилка fetch містить адресу запиту, а в ній — токен бота.
+    // Текст помилки fetch не пишемо: він містить адресу запиту, а в ній — токен бота.
+    console.warn("error-alert: не вдалося надіслати повідомлення в Telegram (мережа чи тайм-аут)");
   }
 }
