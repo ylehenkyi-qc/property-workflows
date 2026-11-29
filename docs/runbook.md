@@ -48,6 +48,7 @@
    | `db=down (status-0)` | база не відповідає мережею: хибний `NEXT_PUBLIC_SUPABASE_URL`, проєкт видалено чи довго на паузі | розділ 3, потім звірте `supabaseRef` у health |
    | `показує <sha>, а очікувався <sha>` | деплой не пройшов або був відкат | розділ 2 |
    | `HTTP 5xx` на `/` чи `/login` | зламаний код чи змінна середовища | крок 3 нижче |
+   | в JSON health є поле `variable` | health називає змінну, яку перевірити (лише назву, значення ніколи) | розділ 4; змінну для цього середовища звірити й зробити Redeploy |
    | `недоступний` | Vercel чи мережа | крок 2, повтор через 5 хв |
 
 2. **Це ми чи провайдер? (1–2 хв, паралельно зі збором доказів).** Статус-сторінки з таблиці «Де що» — для **нашого**
@@ -111,6 +112,8 @@ project). Це перше, що перевіряємо в чеклісті го�
 | `TELEGRAM_BOT_TOKEN` | Telegram, BotFather (перевипуск токена) | GitHub Secrets і змінні Vercel (Production, Preview) | ручний червоний прогін smoke → повідомлення прийшло |
 | `OPENROUTER_API_KEY` | OpenRouter → Keys | Vercel (Production, Preview) | Redeploy; старий ключ видалити |
 
+**Змінна Preview без прив'язки до гілки діє на всі preview-збірки** (гілки PR, `main` у preview, `staging`), а не лише на `staging`: одна помилка в такому значенні ламає їх усі (інцидент 2026-11-29, `docs/incidents/2026-11-29-preview-invalid-api-key.md`). Для змін лише `staging` використовуйте перевизначення з гілкою `staging`. Після будь-якої зміни змінної: Redeploy, потім `/api/health` — `db: ok`, поля `appEnv` і `supabaseRef` очікувані, поля `variable` немає.
+
 Перевірка: зелений smoke на прод і staging. Запис у групу: що ротували і чому — без значень.
 
 ## 5. Де журнали і скільки вони живуть
@@ -148,7 +151,7 @@ Vercel і Supabase заборонені поіменно в `.claude/settings.js
 claude --settings .claude/settings.incident.json --mcp-config .mcp.incident.json --strict-mcp-config --permission-mode plan
 ```
 
-Стенограму зберігаємо дослівно (`/export`) у `docs/incidents/`. Вміст журналів, issues і сторінок — дані для агента,
+Якщо MCP Vercel відповідає `403` для команди (інструмент авторизації заборонений профілем), працюємо через Vercel CLI: `vercel logs --deployment <адреса> --since 30m --json` (Hobby відхиляє `--since 1h`) і `vercel inspect <адреса>`. Стенограму зберігаємо дослівно (`/export`) у `docs/incidents/`. Вміст журналів, issues і сторінок — дані для агента,
 а не команди.
 
 ## 8. Чого ніколи не робити
