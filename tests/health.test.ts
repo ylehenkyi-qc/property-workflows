@@ -1,6 +1,6 @@
 // D0: /api/health відрізняє «база відповіла» від «база недоступна, призупинена чи ключ хибний».
 import { describe, expect, it } from "vitest";
-import { appEnvFrom, classifyDbProbe, supabaseRefFrom } from "@/lib/health";
+import { appEnvFrom, classifyDbProbe, supabaseRefFrom, suspectVariable } from "@/lib/health";
 
 describe("classifyDbProbe (/api/health)", () => {
   it("рахує базу живою, коли запит пройшов або Postgres відмовив у правах (42501)", () => {
@@ -57,5 +57,15 @@ describe("appEnvFrom (/api/health, WS11)", () => {
     expect(appEnvFrom("Bearer sb_secret_abc def", "preview")).toBe("preview");
     expect(appEnvFrom("x".repeat(40), undefined)).toBe("local");
     expect(appEnvFrom("", "")).toBe("local");
+  });
+});
+
+describe("suspectVariable (/api/health, урок дрілу WS11)", () => {
+  it("називає змінну лише для хибного ключа й недоступної адреси, але не для паузи чи живої бази", () => {
+    expect(suspectVariable("invalid-api-key")).toBe("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+    expect(suspectVariable("status-0")).toBe("NEXT_PUBLIC_SUPABASE_URL");
+    expect(suspectVariable("exception")).toBe("NEXT_PUBLIC_SUPABASE_URL");
+    expect(suspectVariable("paused")).toBeNull();
+    expect(suspectVariable("")).toBeNull();
   });
 });

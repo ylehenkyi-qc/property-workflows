@@ -98,10 +98,10 @@ async function main() {
   } else if (health.reason === "paused") {
     fail.push(`"/api/health": Supabase призупинено — Dashboard → Resume project (безкоштовний проєкт засинає після 7 днів без достатньої активності бази)`);
   } else if (health.reason === "invalid-api-key") {
-    fail.push(`"/api/health": ключ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY у Vercel не приймається — звірте змінні цього середовища і зробіть Redeploy`);
+    fail.push(`"/api/health": ключ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY у Vercel не приймається — звірте змінні цього середовища (лише Preview чи лише Production: ключ має бути від того проєкту, на який вказує supabaseRef) і зробіть Redeploy`);
   } else if (health.db !== "ok") {
     fail.push(
-      `"/api/health": HTTP ${health.status}, db=${health.db ?? "?"}${health.reason ? ` (${health.reason})` : ""} — Supabase недоступний чи NEXT_PUBLIC_SUPABASE_URL у Vercel не той?`,
+      `"/api/health": HTTP ${health.status}, db=${health.db ?? "?"}${health.reason ? ` (${health.reason})` : ""} — Supabase недоступний чи NEXT_PUBLIC_SUPABASE_URL у Vercel не той?${health.variable ? ` Перевірте змінну ${health.variable} цього середовища (лише назва, значення health не показує).` : ""}`,
     );
   }
   if (expectSha && health?.sha === "local") {

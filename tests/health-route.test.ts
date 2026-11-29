@@ -52,4 +52,21 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ ok: false, db: "down", reason: "paused", appEnv: "staging", supabaseRef: REF });
   });
+
+  it("хибний publishable-ключ: 503, reason invalid-api-key і назва змінної, яку перевірити (не значення)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_MARKER_9931");
+    databaseAnswers(401, { message: "Invalid API key" });
+    const response = await GET();
+    const text = JSON.stringify(await response.json());
+    expect(response.status).toBe(503);
+    expect(text).toContain('"variable":"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"');
+    expect(text).not.toContain("MARKER_9931");
+  });
+
+  it("живий health і пауза бази не називають змінної", async () => {
+    databaseAnswers(401, { code: "42501", message: "permission denied for table profiles" });
+    expect(await (await GET()).json()).not.toHaveProperty("variable");
+    databaseAnswers(540, { message: "project paused" });
+    expect(await (await GET()).json()).not.toHaveProperty("variable");
+  });
 });
