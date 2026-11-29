@@ -26,6 +26,11 @@ const base = (/^https?:\/\//.test(rawBase) ? rawBase : rawBase ? `https://${rawB
 const bypass = (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? "").trim();
 const target = process.env.SMOKE_TARGET === "deploy" ? "deploy" : "prod";
 
+// Секрет обходу — лише по HTTPS: адреса, що не https, не отримує його взагалі (редірект на https цього не виправить).
+if (bypass && base && !base.startsWith("https://")) {
+  console.error("::error title=smoke::Адреса деплою не використовує https — секрет обходу не надіслано.");
+  process.exit(1);
+}
 const headers = { "user-agent": "smoke/2.0 (WS11)" };
 if (bypass) headers["x-vercel-protection-bypass"] = bypass;
 
@@ -39,7 +44,8 @@ const get = async (path) => {
       text: await r.text(),
     };
   } catch (e) {
-    return { status: 0, location: "", vercelError: "", text: String(e.cause?.code ?? e) };
+    // Не друкуємо сам виняток: після додавання секретного заголовка він може містити його значення.
+    return { status: 0, location: "", vercelError: "", text: typeof e.cause?.code === "string" ? e.cause.code : "Не вдалося виконати HTTP-запит" };
   }
 };
 const vercelWall = (r) =>
