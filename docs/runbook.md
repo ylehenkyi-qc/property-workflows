@@ -30,9 +30,9 @@
 | Прогони smoke | Actions → `smoke`: job `prod` — прод, job `deploy` — preview і staging |
 | Vercel | проєкт `pmwp-ylehenkyi` → Deployments, Logs |
 | Supabase — прод | проєкт прод-бази; ref — це `supabaseRef` у `/api/health` проду (ref — ідентифікатор проєкту з адреси `https://<ref>.supabase.co`, не секрет; ключі — ніколи); Vercel Production |
-| Supabase — staging | окремий проєкт `property-workflows-staging`; його ref — `supabaseRef` у `/api/health` staging; Vercel Preview (усі гілки) і гілка `staging`; міграції — лише CI: job `db-deploy-staging` перед `db-deploy` |
+| Supabase — staging | окремий проєкт (не прод); його ref — `supabaseRef` у `/api/health` staging; Vercel Preview (усі гілки) і гілка `staging`; міграції — лише CI: job `db-deploy-staging` перед `db-deploy` |
 | Статус-сторінки провайдерів | vercel-status.com · status.supabase.com · githubstatus.com · status.openrouter.ai (AI-розбір документа) |
-| Доступ PM до staging | PM відкриває staging через запит доступу на Vercel Hobby (одна зовнішня людина на акаунт); якщо не спрацювало — спільне посилання (одне на акаунт; токен у адресі, у публічні файли не кладемо); вимкнений захист відкриває всі preview, тому лише як крайній варіант |
+| Доступ PM до staging | **спільне посилання Vercel (Shareable Link)** — одне на акаунт Hobby; розробник надсилає його PM особисто, у публічні файли воно не потрапляє (містить токен доступу, у файлах — лише адреса без `?…`). Запасні варіанти: запит доступу (на Hobby — одна зовнішня людина на акаунт); вимкнений захист відкриває всі preview, тому лише як крайній варіант. Якщо посилання потрапило не туди — відкликати у Vercel (Deployment Protection → Shareable Links) і видати нове |
 
 ## 1. Червоний smoke
 
@@ -134,7 +134,7 @@ project). Це перше, що перевіряємо в чеклісті го�
 ## 6. Staging
 
 - Гілка `staging` отримує зміни з `main` через PR чи `git merge --ff-only origin/main`, окремої розробки на ній немає.
-- **Власна база:** проєкт Supabase `property-workflows-staging`. Preview і локальна розробка теж ходять у нього;
+- **Власна база:** окремий проєкт Supabase (ref — `supabaseRef` у `/api/health` staging). Preview і локальна розробка теж ходять у нього;
   прод-ключів у Preview немає. Дані — лише синтетичні, акаунти з `accounts.zip`; прод-даних у staging не копіюємо.
 - **Міграції** — лише CI: на злитті в `main` спершу `db-deploy-staging` (база staging), потім `db-deploy` (прод).
   Упала на staging — прод не мігрує; виправлення — нова міграція вперед.
