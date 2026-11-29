@@ -11,6 +11,17 @@ const SUPABASE_PAUSED = 540;
 export type DbProbe = { status: number; error: { code?: string; message?: string } | null };
 export type DbHealth = { db: "ok" | "down"; reason: string };
 
+/**
+ * Назва (не значення!) змінної середовища, яка найімовірніше хибна, коли база не відповідає. Урок дрілу 2026-11-29
+ * (docs/incidents): health казав «invalid-api-key», але не казав, яку змінну Vercel перевіряти. Пауза бази змінних не
+ * стосується — тоді підказки немає.
+ */
+export function suspectVariable(reason: string): string | null {
+  if (reason === "invalid-api-key") return "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY";
+  if (reason === "exception" || reason === "status-0") return "NEXT_PUBLIC_SUPABASE_URL";
+  return null;
+}
+
 export function classifyDbProbe({ status, error }: DbProbe): DbHealth {
   if (status === SUPABASE_PAUSED) return { db: "down", reason: "paused" };
   const code = error?.code ?? "";

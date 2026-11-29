@@ -6,7 +6,7 @@
 // Читають: scripts/smoke.mjs, .github/workflows/smoke.yml і перевірка розгортань курсу.
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { appEnvFrom, classifyDbProbe, supabaseRefFrom } from "@/lib/health";
+import { appEnvFrom, classifyDbProbe, supabaseRefFrom, suspectVariable } from "@/lib/health";
 import type { Database } from "@/lib/supabase/database.types";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +37,7 @@ export async function GET() {
       appEnv: appEnvFrom(process.env.APP_ENV, process.env.VERCEL_ENV),
       supabaseRef: supabaseRefFrom(process.env.NEXT_PUBLIC_SUPABASE_URL),
       ...health,
+      ...(health.db === "down" && suspectVariable(health.reason) ? { variable: suspectVariable(health.reason) } : {}),
     },
     { status: health.db === "ok" ? 200 : 503, headers: { "cache-control": "no-store" } },
   );
